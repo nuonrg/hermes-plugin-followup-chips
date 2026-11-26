@@ -5,7 +5,7 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   resolve: {
     alias: {
-      '@hermes/plugin-sdk': new URL('./test/sdk-stub.js', import.meta.url).pathname,
+      '@hermes/plugin-sdk': '/home/wilco/projects/followup-chips/hermes-plugin-followup-chips/test/sdk-stub.js',
     },
   },
   test: {

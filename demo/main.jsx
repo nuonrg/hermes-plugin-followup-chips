@@ -38,8 +38,9 @@ function App() {
     }
   }, [])
 
-  const blocks = variants.map(function ([label, attrs]) {
-    return h('section', { key: label }, [
+  const themes = ['theme-blue', 'theme-silver', 'theme-green']
+  const blocks = variants.map(function ([label, attrs], i) {
+    return h('section', { key: label, className: themes[i % 3], style: { padding: '8px 12px' } }, [
       h('h2', { key: 'h' }, label),
       renderDirective({ attrs, source: label, sessionId: 'demo' }),
     ])

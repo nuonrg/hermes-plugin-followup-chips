@@ -1,7 +1,7 @@
 ---
 name: followup-chips
 description: Next-step chips for Hermes desktop replies.
-version: 1.2.0
+version: 1.3.0
 ---
 
 # followup-chips
@@ -13,9 +13,19 @@ End replies where a concrete next step exists with a `::followups` directive on 
 - Syntax, alone on the last line: `::followups{q1="..." q2="..." q3="..."}` — 2–3 questions; the renderer accepts q1..qN with no hard limit, but keep it ≤5.
 - ALL attributes — including `title`, `other`, `otherLabel` — inside the same brace pair. Anything after the closing `}` becomes prose (visible as a literal `other=...` text). Full form: `::followups{title="..." q1="..." q2="..." other="true" otherLabel="..."}`.
 - One `::followups` directive per reply. Two stacked blocks is an emit bug, not a plugin feature.
+- **No prose echo.** The chips ARE the next-steps list: never also write a numbered/bulleted prose list of the same options in the same reply - one representation, prose OR chips, never both (every option then shows twice). If `title` is set, do not also write a prose heading. A short lead-in ("Three options:") is fine; a full enumerated list is not.
+
+### Default-on: combineer attributen (1.3.0)
+Eén directive per reply draagt ALLES wat past: `title` + `label`/badges + `dN`-subtitels + `other` + `carry`. De losse demo's waren een testmatrix, geen productmodi. Uitzonderingen: `kind="multi"`/`kind="answer"` zijn interactiemodi (geen plain-chips ernaast) en `other` rendert NIET samen met `kind` (`if (free && !kind)`) — combineer die dus niet.
+
+### Badge-attribuut `label` (1.3.0)
+`label="1:duur:~10 min; 3:nieuw"` — entries `;`-gescheiden, per entry `index:kind:tekst`, tekst mag `:` bevatten. Kleur via keyword-vocabulaire (risk/destructief/duur/traag/best/aanbevolen/nieuw/new/...), onbekend kind → accent, faalveilig. Tekst in de taal van de vraag (agent bepaalt), plugin mapt alleen kleur. Max 1 badge/chip, display-only, nooit meegeklikt. `risky="1"` blijft compat-alias; gebruik `label` in nieuw werk.
+
+### Subtitle-use rule (dN)
+Gebruik `dN`-subtitels alléén als ze écht verduidelijken: consequentie, tijdsduur of het opheffen van ambiguïteit. Nooit decoratief, nooit een echo/herformulering van de chip-tekst zelf. Bij twijfel: weglaten.
 - Optional attrs, both opt-in: `title="Next steps"` draws a small label above the chips, `other="true"` appends one free-text row ("Other…", Enter sends it) for a remark the chips don't cover. Use them only when they add something.
 - Context-specific next steps from this conversation, never generic ("Anything else?"). Long questions wrap.
-- Skip for one-line answers, pure Q&A, and mid-task progress notes. Nothing after the directive.
+- Skip for one-line answers, pure Q&A, and mid-task progress notes. Nothing after the directive, and no prose list of the same options before it.
 
 ## Reply types: kind="multi" and kind="answer" (v1.2.0)
 
@@ -49,7 +59,7 @@ Hermes already renders genuine multiple-choice questions with clickable options 
 
 ## Layout (fixed in plugin.js, do not re-tweak)
 
-Chips stack vertically, left-aligned, `fit-content` width, wrap on long text, borderRadius 12, no ellipsis truncation.
+Chips stack vertically, left-aligned, `fit-content` width, wrap on long text, no ellipsis truncation. Corner radius follows the app theme token: `var(--radius-md, 12px)` on chips/carry/inputs and `calc(var(--radius-md, 12px) + 0.125rem)` on the arc wrapper — NEVER a hardcoded `12px`, or the plugin looks off in any theme whose `--radius-scalar` differs. Badges/pills (RISKY) stay pill-shaped (`999px`), matching the app's own badges.
 
 ## Hover idiom (fixed in plugin.js)
 
@@ -87,6 +97,20 @@ Zero model/provider coupling in the plugin: the ONLY model-dependent part is the
 
 Two independent halves: the plugin renders chips (user-side UI only — the agent never sees the click, it just arrives as the next user turn); the agent emits `::followups` only because THIS skill tells it to. Installing one without the other yields nothing. Each Hermes profile is its own install root, so cover `desktop-plugins/followup-chips/plugin.js` AND the skill copy in the root profile and in every `profiles/<name>/` on the host, then verify per copy by md5 (see the `hermes-agent` skill's desktop-plugins reference, "Profile fan-out"). `ctx.storage` choices are per-profile — expected, not a bug.
 
+### Copying to the Windows render host
+
+SSH into the Windows render host is intermittent — its sshd drops in and out of the network window, so a probe that succeeds once may time out on the next call. Do NOT loop on `ssh`/`scp`. Verify the transfer by md5 computed ON the Windows box (`Get-FileHash … -Algorithm MD5`), never by "the file exists on the Epyc". When the SSH window is closed, use the HTTP route instead: serve the built plugin from the Epyc and fetch it on Windows — a one-liner in PowerShell:
+
+```powershell
+New-Item -Force -ItemType Directory "$env:LOCALAPPDATA\hermes\desktop-plugins\followup-chips" | Out-Null
+curl.exe -s -o "$env:LOCALAPPDATA\hermes\desktop-plugins\followup-chips\plugin.js" http://<epyc-ip>:<port>/plugin.js
+(Get-FileHash "$env:LOCALAPPDATA\hermes\desktop-plugins\followup-chips\plugin.js" -Algorithm MD5).Hash
+```
+
+A remote `scp` path must be drive-letter-free (`%LOCALAPPDATA%/...`, no `C:`) or the colon breaks the path. After a verified copy, reload desktop plugins in the app.
+
+The render host discovers plugin.js from SEVERAL locations (`desktop-plugins/<id>/`, `desktop-plugins/<repo>/`, `desktop-plugins/<repo>/desktop/`, `plugin-repos/<repo>/`, `plugin-repos/<repo>/desktop/`) and loads whichever it finds first — a stale copy in ANY of them silently shadows the new build, so a fresh install renders the old UI with no error. Write ALL of them and md5-verify EACH on the box before claiming the deploy landed.
+
 ## Contest film pipeline
 
 See the `demo-video` skill for the reusable record → edge-tts VO → ffmpeg-montage pipeline and its pitfalls (window-rect gdigrab take, background recording job, ffprobe verify, scratch-prune warning). This plugin's contest film: 54s, window-only capture, en-US-AndrewNeural VO, 1920x1080 pillarbox. User X-handle: nuonrg.
@@ -103,9 +127,14 @@ No global git config: pass `-c user.name/-c user.email` on every commit/rebase. 
 
 The desktop parser (`parseAttrs` in transcript-directives.ts) does `attrs[key.toLowerCase()]` — `otherLabel="x"` arrives as `otherlabel`. Attribute lookups in plugin.js must accept both spellings (`attrs.otherLabel || attrs.otherlabel`) or use the lowercase key directly. camelCase attrs fail silently as undefined, no error.
 
-## Release gate (VERPLICHT, nov 2026): eindtest vóór push/PR/tag
+## Release gate (VERPLICHT): Wilco test ZELF eerst — niets naar GitHub vóór zijn groenlicht
 
-Volgorde is hard: (1) eindtest in ECHTE Hermes (render-host: alle varianten — plain/title/other/multi/answer — echo-prompt + klikcheck op de samengestelde string), (2) pas dan tag op die exacte commit (nooit verplaatsen), (3) push, (4) pas daarna catalog-PR met pin op de getagde SHA. Headless CI/playground telt NIET als eindtest — die bewijst alleen string-compositie, niet de echte SDK/composer/theme. Catalog-yaml met oude SHA + nieuwe versie = inconsistency (404-end, verkeerde install); pin pas na verificatie. Geen PR openen met een ongeverifieerde pin.
+Volgorde is hard: (1) alles lokaal klaarzetten (bump, hero, catalog-yaml als working-tree wijziging), (2) **stop en rapporteer** — geen push, geen tag, geen PR, (3) Wilco test op de render-host (alle varianten — plain/title/other/multi/answer — echo-prompt + klikcheck op de samengestelde string), (4) pas dan tag op die exacte commit (nooit verplaatsen), push, en pas daarna catalog-PR met pin op de getagde SHA.
+
+- Een catalog-PR of zelfs een docs/asset-commit is óók publiceren: wacht op zijn expliciete "groenlicht". Vraagt hij om een branch/PR-voorstel, lever dan het voorstel + de exacte commando's, niet de uitvoering.
+- Wordt hij halverwege onderbroken met "nog niets deployen": eerst `git status --short` en `git log --oneline origin/main..HEAD` in beide repo's tonen als bewijs dat er niets de deur uit is, dan pas verder praten.
+- Headless CI/playground telt NIET als eindtest — die bewijst alleen string-compositie, niet de echte SDK/composer/theme.
+- Catalog-yaml met oude SHA + nieuwe versie = inconsistency (404-end, verkeerde install); pin pas na verificatie. Geen PR openen met een ongeverifieerde pin.
 
 ## Tag hygiene: never move a published tag
 
@@ -119,6 +148,29 @@ Build host: the epyc box, project dir `~/projects/followup-chips/` — containin
 
 PR #154186 merged 12 Nov 10:59 UTC by Nous into main. The plugin is officially catalog-listed: plugin-catalog/followup-chips.yaml on main (pin 3e44fa9, maintainer nuonrg). Installable via `hermes plugins install followup-chips`; the docs page /docs/plugins/followup-chips is generated automatically. Repo: github.com/nuonrg/hermes-plugin-followup-chips. Contest result: pending.
 
+## Store-listing presentatie (hero + catalog-yaml)
+
+Zie `references/store-listing.md` voor de yaml-vorm, pin-regels en hero-recept.
+
+Kern: **de hero moet de ECHTE werking tonen** — een render uit de draaiende Hermes-app met zichtbare chips (arc-state), nooit een witte playground-pagina of een nagemaakte mockup. Wilco verwerpt een hero zonder echte plugin-output. Screenshots en image-URLs pinnen op de release-**tag** (`.../raw.githubusercontent.com/<repo>/<tag>/...`), nooit op `main` — anders wijst de listing naar een veranderende boom.
+
+Licentie & naam (staand besluit): **MIT houden** — catalogus-plugins zijn de facto MIT en relicenseren breekt bestaande installs; monetisatie ooit alleen via open-core/losse Pro of Sponsors, nooit via de plugin zelf (de listing is promotie). De plugin-`id` **nooit hernoemen**: die is install-naam, repo, pin en docs-URL — hernoemen orphaned bestaande installs. Een pakkende `title:` in de catalog-yaml mag wel, de id niet.
+
+Concurrentie-ijkpunt: een nagemaakte plugin met meer installs/likes is een **distributie- en presentatie-probleem**, niet een functie-gat — antwoord met betere listing (echte hero + scherpe description) en unieke features, niet met een naam- of licentie-wijziging.
+
 ## Catalog repo layout (submission doc)
 
 A pinned tree MUST have a `plugin.yaml` manifest (name/label/version/author/homepage/description/tags — cf hermes-official-plugins/accent-picker) + entrypoint at `desktop/plugin.js`. Validate first: `hermes plugins validate <dir> --install-deps`. The PR adds ONE file `plugin-catalog/<name>.yaml` to NousResearch/hermes-agent; fork+branch, never push directly.
+
+
+## Display-only attrs: risky / dN, and carry-forward
+
+- `risky="2 4"` — 1-based chip indices get an amber RISKY pill. Display-only: the click still sends the bare `qN`. Malformed values no-op silently.
+- `dN="..."` — dim subtitle under chip N. Display-only, never part of the sent text.
+- `carry="1"` on the NEW block renders the immediately-previous same-session block's unchosen chips as a dim "Earlier, still open" group; dismiss (✕) persists per prev-block+idx, and the block registry is pruned to the last 3 per session.
+- Carry semantics to encode in tests: block N inherits from N−1 only, and every block leaves its OWN unchosen chips behind — so a carried group reappears under the following block. A fully-dismissed predecessor is the only way to get no group; assert on the specific dismissed chip disappearing, not on the group vanishing.
+
+Harness details for these (shared ctx, unique source keys) live in `references/testing.md`.
+
+### Authoring: qN-attributen exact
+Parser matcht `q1..qN` via `^q\d+$`; een typo als `q2Gewone push` (vergeten `=`) verdwijnt Stil — de chip ontbreekt dan zomaar. Directive altijd checken op: elke `qN` heeft `=`, waarde tussen quotes.

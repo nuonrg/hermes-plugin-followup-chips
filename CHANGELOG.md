@@ -3,6 +3,19 @@
 All notable changes to followup-chips are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/); dates in Europe/Amsterdam.
 
+## [1.3.0] - 2026-11-26
+
+### Added
+- `label="1:duur:~10 min; 3:nieuw"`: per-chip badge, text from the directive (any language), color from a small keyword vocabulary (risk/destructief/duur/traag/aanbevolen/best/nieuw/...), unknown kind falls back to accent; max one badge per chip, display-only. `risky="1"` remains as a compat alias
+- Token hardening: arc glow and all accent colors chain from `var(--ui-accent, ...)` — the glow now follows the active theme's accent (silver in the current theme) instead of a pinned primary
+
+### Fixed
+- Carry dismiss (✕) was a no-op: the carried list was frozen in props, so dismissing stored the choice but never re-rendered; the block now recomputes from storage
+- Free-text, multi and answered blocks now mark the block answered explicitly (`answered` flag): an answered block no longer carries, its choice persists across reload
+
+### Tests
+- 17 tests, including carry-on-chip-answer, no-carry-after-free-text/multi, and a token regression guard (arc must lead with `--ui-accent`, never a pinned chain)
+
 ## [1.2.0] - 2026-11-19
 
 ### Added

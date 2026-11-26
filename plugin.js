@@ -6,7 +6,7 @@
 // next-steps list needs no prose heading) and other="true" (appends one
 // free-text row for a remark the chips don't cover — same door as a chip).
 import { TRANSCRIPT_DIRECTIVE_AREA, host } from '@hermes/plugin-sdk'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { jsx } from 'react/jsx-runtime'
 
 function ensureArcStyle() {
@@ -20,11 +20,11 @@ function ensureArcStyle() {
     '@keyframes fu-arc-border{0%{transform:translate(0,0)}100%{transform:translate(-50%,-50%)}}',
     '.fu-chip{position:relative}',
     '.fu-chip .fu-arc{pointer-events:none;position:absolute;overflow:hidden;',
-    'border-radius:calc(12px + 0.125rem);inset:-0.125rem;padding:0.078125rem;',
+    'border-radius:calc(var(--radius-md, 12px) + 0.125rem);inset:-0.125rem;padding:0.078125rem;',
     'opacity:0;transition:opacity 160ms ease;',
-    '--arc-c0:color-mix(in srgb,var(--dt-primary,var(--accent,#f59e0b)) 0%,transparent);',
-    '--arc-c1:var(--dt-primary,var(--accent,#f59e0b));',
-    '--arc-c2:color-mix(in srgb,var(--dt-primary,var(--accent,#f59e0b)) 45%,transparent);',
+    '--arc-c0:color-mix(in srgb,var(--ui-accent,var(--dt-primary,var(--accent,#f59e0b))) 0%,transparent);',
+    '--arc-c1:var(--ui-accent,var(--dt-primary,var(--accent,#f59e0b)));',
+    '--arc-c2:color-mix(in srgb,var(--ui-accent,var(--dt-primary,var(--accent,#f59e0b))) 45%,transparent);',
     'mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);',
     '-webkit-mask-composite:xor;mask-composite:exclude;}',
     '.fu-chip:hover .fu-arc,.fu-chip.fu-running .fu-arc{opacity:1}',
@@ -59,7 +59,7 @@ function persistChoice(key, g) {
   if (!storage) return
   try {
     const all = storage.get('choices', {}) || {}
-    all[key] = { chosen: g.chosen }
+    all[key] = { chosen: g.chosen, answered: !!g.answered }
     storage.set('choices', all)
   } catch (e) {
     /* persistence is best-effort */
@@ -73,8 +73,10 @@ function hydrate() {
     if (all && typeof all === 'object') {
       Object.keys(all).forEach(function (key) {
         const v = all[key]
-        if (v && typeof v === 'object' && v.chosen != null) {
-          group(key).chosen = v.chosen
+        const g = group(key)
+        if (v && typeof v === 'object') {
+          if (v.chosen != null) g.chosen = v.chosen
+          if (v.answered) g.answered = true
         }
       })
     }
@@ -115,17 +117,79 @@ function running(key) {
   return g ? g.running : false
 }
 
+/* risky="2 4": 1-based indices of chips that carry a consequence; the pill is
+   pure information and never changes click behaviour. dN: a dim subtitle under
+   chip N — displayed only, never part of the sent text. Both attr keys arrive
+   lowercased; values are free text, parsed on whitespace. */
+
+/* label="1:duur:~10 min; 3:nieuw": per-chip badge. Text comes from the directive
+   (language of the question, not ours); the plugin only maps the COLOR via a
+   small keyword vocabulary. Unknown kind -> accent. First entry per chip wins,
+   max one badge per chip, garbage silently ignored, display-only. */
+var LABEL_COLORS = {
+  risk: 'var(--dt-destructive, #cf2d56)',
+  destructive: 'var(--dt-destructive, #cf2d56)',
+  destructief: 'var(--dt-destructive, #cf2d56)',
+  gevaar: 'var(--dt-destructive, #cf2d56)',
+  danger: 'var(--dt-destructive, #cf2d56)',
+  duur: 'var(--dt-warning, #d19a66)',
+  traag: 'var(--dt-warning, #d19a66)',
+  slow: 'var(--dt-warning, #d19a66)',
+  expensive: 'var(--dt-warning, #d19a66)',
+  best: 'var(--ui-accent, var(--dt-primary, var(--accent, var(--foreground))))',
+  aanbevolen: 'var(--ui-accent, var(--dt-primary, var(--accent, var(--foreground))))',
+  recommended: 'var(--ui-accent, var(--dt-primary, var(--accent, var(--foreground))))',
+  nieuw: 'var(--dt-accent, var(--accent, var(--foreground)))',
+  new: 'var(--dt-accent, var(--accent, var(--foreground)))',
+}
+function parseLabels(value, count) {
+  if (typeof value !== 'string' || !value.trim()) return null
+  const map = {}
+  value.split(';').forEach(function (entry) {
+    const parts = entry.trim().split(':')
+    if (parts.length < 2) return
+    const n = parseInt(parts[0], 10)
+    if (!(n >= 1 && n <= count)) return
+    if (map[n]) return
+    const kind = (parts[1] || '').trim().toLowerCase()
+    if (!kind) return
+    const text = (parts[2] || parts[1]).trim()
+    map[n] = { text: text, color: LABEL_COLORS[kind] || 'var(--dt-accent, var(--accent, var(--foreground)))' }
+  })
+  return Object.keys(map).length ? map : null
+}
+
+function indexSet(value) {
+  if (typeof value === 'number') value = String(value)
+  if (typeof value !== 'string') return null
+  const set = new Set()
+  value.split(/[\s,]+/).forEach(function (tok) {
+    const n = parseInt(tok, 10)
+    if (n >= 1) set.add(n)
+  })
+  return set
+}
+
+function subtitleFor(attrs, i) {
+  const d = attrs['d' + (i + 1)]
+  return typeof d === 'string' && d ? d : ''
+}
+
 function Chip(props) {
   const q = props.q
   const idx = props.idx
   const sessionKey = props.sessionKey
   const onSend = props.onSend
+  const risky = !!props.risky
+  const label = props.label || null
+  const subtitle = props.subtitle || ''
+  const subRef = useRef(null)
   ensureArcStyle()
   const chosen = useGroupState(sessionKey)
   const isChosen = chosen === idx
   const isRunning = isChosen && runningState(sessionKey)
   const [hover, setHover] = useState(false)
-  const primary = 'var(--dt-primary, var(--accent, var(--foreground)))'
+  const primary = 'var(--ui-accent, var(--dt-primary, var(--accent, var(--foreground))))'
   const className =
     'fu-chip' + (isChosen ? ' fu-chosen' : '') + (isRunning ? ' fu-running' : '')
   return jsx(
@@ -150,7 +214,7 @@ function Chip(props) {
           : hover
             ? '1px solid color-mix(in srgb, ' + primary + ' 55%, transparent)'
             : '1px solid var(--ui-stroke-secondary, var(--border))',
-        borderRadius: '12px',
+        borderRadius: 'var(--radius-md, 12px)',
         background: isChosen
           ? 'color-mix(in srgb, ' + primary + ' 7%, transparent)'
           : hover
@@ -167,7 +231,56 @@ function Chip(props) {
         transition: 'border-color 160ms ease, background 160ms ease, color 160ms ease, opacity 160ms ease',
       },
       children: [
-        (isChosen ? '✓ ' : '') + q,
+        jsx(
+          'span',
+          {
+            key: 'lbl',
+            style: { display: 'flex', alignItems: 'center', gap: '6px' },
+            children: [
+              (isChosen ? '✓ ' : '') + q,
+              /* RISKY pill: pure information, never changes click behaviour. */
+              label || risky
+                ? jsx(
+                    'span',
+                    {
+                      key: 'badge',
+                      style: {
+                        fontSize: '0.68em',
+                        fontWeight: 600,
+                        letterSpacing: '0.04em',
+                        padding: '1px 6px',
+                        borderRadius: '999px',
+                        border: '1px solid color-mix(in srgb, var(--dt-destructive, #e5c07b) 45%, transparent)',
+                        color: 'var(--dt-destructive, #e5c07b)',
+                      },
+                      children: label
+                        ? label.text
+                        : 'RISKY',
+                      color: label
+                        ? label.color
+                        : undefined,
+                    },
+                  )
+                : null,
+            ],
+          },
+        ),
+        /* dN subtitle: dim second line, displayed only — never sent. */
+        subtitle
+          ? jsx(
+              'span',
+              {
+                key: 'sub',
+                ref: subRef,
+                style: {
+                  display: 'block',
+                  fontSize: '0.8em',
+                  color: 'var(--ui-text-tertiary, var(--muted-foreground))',
+                },
+                children: subtitle,
+              },
+            )
+          : null,
         jsx('span', { key: 'arc', className: 'fu-arc', 'aria-hidden': 'true' }),
       ],
     },
@@ -223,14 +336,16 @@ function Chips(props) {
      original one-click chips, unchanged. Attr keys arrive lowercase. */
   const kindRaw = typeof attrs.kind === 'string' ? attrs.kind.toLowerCase() : ''
   const kind = kindRaw === 'multi' || kindRaw === 'answer' ? kindRaw : ''
-  const primary = 'var(--dt-primary, var(--accent, var(--foreground)))'
+  const primary = 'var(--ui-accent, var(--dt-primary, var(--accent, var(--foreground))))'
 
-  function sendText(text) {
+  function sendText(text, markAnswered) {
     var submit = host && host.composer && host.composer.submit
     var sent = typeof submit === 'function' ? submit(sessionId != null ? sessionId : null, text) : false
     if (sent) {
       const g = group(groupKey)
       g.running = true
+      /* multi/answer paths pass answered=true: a completed form IS an answer */
+      if (markAnswered) g.answered = true
       setActive(groupKey)
       persistChoice(groupKey, g)
       emit(groupKey)
@@ -245,7 +360,12 @@ function Chips(props) {
 
   function send(q, idx) {
     const g = group(groupKey)
-    g.chosen = idx
+    if (idx == null) {
+      /* free-text answer: explicit answered flag, no chip to highlight */
+      g.answered = true
+    } else {
+      g.chosen = idx
+    }
     persistChoice(groupKey, g)
     return sendText(q)
   }
@@ -254,6 +374,11 @@ function Chips(props) {
      row, both opt-in via attrs — nothing changes for a plain qN directive. */
   const title = typeof attrs.title === 'string' && attrs.title ? attrs.title : ''
   const free = attrs.other === 'true' || attrs.other === '1' || attrs.free === 'true'
+  /* carry="1": also show the previous block's unchosen chips ("earlier, still
+     open"). Opt-in per reply; silent no-op without storage. */
+  const carry = attrs.carry === '1' || attrs.carry === 'true'
+  const carried = carry && sessionId ? carriedFrom(sessionId, groupKey) : null
+  recordBlock(sessionId, groupKey, qs)
 
   const children = []
   if (title) {
@@ -272,8 +397,12 @@ function Chips(props) {
   /* With a valid kind, the AnswerBlock IS the interface — no plain chips above
      it (double render). Plain chips only in the default path. */
   if (kind) {
-    children.push(jsx(AnswerBlock, { key: 'kindblock', kind: kind, qs: qs, groupKey: groupKey, onSendText: sendText, primary: primary }))
+    children.push(jsx(AnswerBlock, { key: 'kindblock', kind: kind, qs: qs, groupKey: groupKey, onSendText: sendText, primary: primary, attrs: attrs }))
   } else {
+    /* risky="2 4": 1-based, matching the visible order — same numbering the
+       agent wrote in the directive. Silent no-op on garbage. */
+    const riskySet = indexSet(attrs.risky)
+    const labelMap = parseLabels(attrs.label, qs.length)
     qs.forEach(function (q, i) {
       children.push(
         jsx(Chip, {
@@ -282,12 +411,20 @@ function Chips(props) {
           idx: i,
           sessionKey: groupKey,
           onSend: send,
+          risky: riskySet ? riskySet.has(i + 1) : false,
+          label: labelMap ? labelMap[i + 1] || null : null,
+          subtitle: subtitleFor(attrs, i),
         })
       )
     })
   }
   if (free && !kind) {
     children.push(jsx(FreeText, { key: 'free', onSend: send, otherLabel: attrs.otherLabel || attrs.otherlabel }))
+  }
+  /* Carried group LAST and visually dim/separate, so one reply never reads as
+     two stacked directives. */
+  if (carried) {
+    children.push(jsx(CarryBlock, { key: 'carry', prev: carried, onSendText: sendText, sessionId: sessionId }))
   }
 
   return jsx('div', {
@@ -302,13 +439,213 @@ function Chips(props) {
   })
 }
 
+/* Carry-forward. Opt-in per reply: the NEW directive carries carry="1" and the
+   block then also renders the UNCHOSEN chips of the previous block of the same
+   session as a dim, clearly separate group — never a second lookalike directive.
+   Honest label: the plugin can only know a chip was not clicked, so the header
+   says "earlier, still open", never "unanswered". Blocks are pruned to the
+   last 3 per session; dismissals persist and prune with their block. */
+const CARRY_MAX_BLOCKS = 3
+
+function carryBlocks(sid) {
+  if (!storage) return {}
+  try {
+    return storage.get('carryBlocks', {}) || {}
+  } catch (e) {
+    return {}
+  }
+}
+
+function recordBlock(sid, key, qs) {
+  if (!storage || !sid || !qs.length) return
+  try {
+    const all = storage.get('carryBlocks', {}) || {}
+    const list = (all[sid] || []).filter(function (e) {
+      return e.key !== key
+    })
+    list.push({ key: key, qs: qs, t: Date.now() })
+    all[sid] = list.slice(-CARRY_MAX_BLOCKS)
+    storage.set('carryBlocks', all)
+  } catch (e) {
+    /* best-effort */
+  }
+}
+
+function carriedFrom(sid, key) {
+  const list = carryBlocks(sid)[sid] || []
+  const prev = list
+    .slice()
+    .reverse()
+    .find(function (e) {
+      return e.key !== key
+    })
+  if (!prev) return null
+  let dismissed = []
+  try {
+    dismissed = ((storage && storage.get('carryDismissed', {})) || {})[prev.key] || []
+  } catch (e) {}
+  const prevGroup = groups.get(prev.key)
+  if (prevGroup && prevGroup.answered) return null
+  const chosenIdx = snapshot(prev.key)
+  const items = []
+  prev.qs.forEach(function (q, i) {
+    if (chosenIdx === i) return
+    if (dismissed.indexOf(i) !== -1) return
+    items.push({ q: q, idx: i })
+  })
+  return items.length ? { key: prev.key, items: items } : null
+}
+
+function dismissCarried(prevKey, idx) {
+  if (!storage) return
+  try {
+    const all = storage.get('carryDismissed', {}) || {}
+    const arr = all[prevKey] || []
+    if (arr.indexOf(idx) === -1) arr.push(idx)
+    all[prevKey] = arr
+    storage.set('carryDismissed', all)
+  } catch (e) {}
+}
+
+function CarryBlock(props) {
+  const prev = props.prev
+  const sendText = props.onSendText
+  const sid = props.sessionId
+  const [, force] = useState(0)
+  const [hoverIdx, setHoverIdx] = useState(-1)
+  /* Recompute visible items HERE, not from props: dismiss() mutates storage and
+     bumps this component only — props.prev.items was frozen in the parent render
+     and would never change, so the ✕ looked dead. */
+  let items = prev.items
+  try {
+    const dismissedAll = (storage && storage.get('carryDismissed', {})) || {}
+    const dismissed = dismissedAll[prev.key] || []
+    items = prev.items.filter(function (it) {
+      return dismissed.indexOf(it.idx) === -1
+    })
+  } catch (e) {}
+  if (!items.length) return null
+  const primary = 'var(--ui-accent, var(--dt-primary, var(--accent, var(--foreground))))'
+  const dim = 'var(--ui-text-tertiary, var(--muted-foreground))'
+  function sendCarried(item) {
+    const g = group(prev.key)
+    g.chosen = item.idx
+    persistChoice(prev.key, g)
+    emit(prev.key)
+    sendText(item.q)
+    force(function (n) {
+      return n + 1
+    })
+  }
+  function dismiss(item) {
+    dismissCarried(prev.key, item.idx)
+    force(function (n) {
+      return n + 1
+    })
+  }
+  const rows = items.map(function (item, i) {
+    const chosen = snapshot(prev.key) === item.idx
+    return jsx(
+      'div',
+      {
+        key: 'c' + item.idx,
+        style: { display: 'flex', alignItems: 'center', gap: '6px', width: '100%', maxWidth: '420px' },
+        children: [
+          jsx(
+            'button',
+            {
+              type: 'button',
+              onClick: function () {
+                sendCarried(item)
+              },
+              onMouseEnter: function () {
+                setHoverIdx(i)
+              },
+              onMouseLeave: function () {
+                setHoverIdx(-1)
+              },
+              style: {
+                cursor: 'pointer',
+                flex: 1,
+                textAlign: 'left',
+                border:
+                  '1px solid ' +
+                  (chosen || hoverIdx === i
+                    ? 'color-mix(in srgb, ' + primary + 45 + '%, transparent)'
+                    : 'var(--ui-stroke-secondary, var(--border))'),
+                borderRadius: 'var(--radius-md, 12px)',
+                background: 'transparent',
+                color: chosen || hoverIdx === i ? primary : 'var(--ui-text-secondary, var(--foreground))',
+                opacity: chosen ? 1 : 0.85,
+                padding: '4px 12px',
+                fontSize: '0.85em',
+                lineHeight: 1.35,
+              },
+              children: (chosen ? '✓ ' : '') + item.q,
+            },
+            'carry' + item.idx,
+          ),
+          jsx(
+            'button',
+            {
+              type: 'button',
+              'aria-label': 'dismiss',
+              onClick: function () {
+                dismiss(item)
+              },
+              style: {
+                cursor: 'pointer',
+                border: 'none',
+                background: 'transparent',
+                color: dim,
+                fontSize: '0.9em',
+                padding: '2px',
+              },
+              children: '✕',
+            },
+            'x' + item.idx,
+          ),
+        ],
+      },
+      'crow' + i,
+    )
+  })
+  return jsx(
+    'div',
+    {
+      style: {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'flex-start',
+        gap: '4px',
+        marginTop: '2px',
+        paddingTop: '4px',
+        borderTop: '1px dashed var(--ui-stroke-secondary, var(--border))',
+        width: '100%',
+      },
+      children: [
+        jsx(
+          'div',
+          {
+            key: 'carrylabel',
+            style: { fontSize: '0.72em', color: dim },
+            children: 'Earlier, still open',
+          },
+          'carrylabel',
+        ),
+      ].concat(rows),
+    },
+    'carryblock',
+  )
+}
+
 /* kind="multi" / kind="answer" block: checkbox per item, optional reply field,
    one Send button composing "N. punt: antwoord" lines. Checked items without
    text send the bare numbered point, so a quick select never blocks. */
 function AnswerBlock(props) {
   const kind = props.kind
   const qs = props.qs
-  const primary = props.primary || 'var(--dt-primary, var(--accent, var(--foreground)))'
+  const primary = props.primary || 'var(--ui-accent, var(--dt-primary, var(--accent, var(--foreground))))'
   const [picked, setPicked] = useState(function () {
     return qs.map(function () {
       return false
@@ -347,7 +684,7 @@ function AnswerBlock(props) {
       lines.push(String(i + 1) + '. ' + q + (t ? ': ' + t : ''))
     })
     if (lines.length === 0) return
-    props.onSendText(lines.join('\n'))
+    props.onSendText(lines.join('\n'), true)
   }
   const rowStyle = {
     display: 'flex',
@@ -372,7 +709,7 @@ function AnswerBlock(props) {
     flex: 1,
     minWidth: 0,
     border: '1px solid var(--ui-stroke-secondary, var(--border))',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-sm, 8px)',
     background: 'transparent',
     color: 'var(--ui-text-secondary, var(--foreground))',
     padding: '4px 10px',
@@ -450,7 +787,7 @@ function AnswerBlock(props) {
             cursor: anyPicked ? 'pointer' : 'default',
             alignSelf: 'flex-end',
             border: '1px solid ' + (anyPicked ? 'color-mix(in srgb, ' + primary + ' 55%, transparent)' : 'var(--ui-stroke-secondary, var(--border))'),
-            borderRadius: '12px',
+            borderRadius: 'var(--radius-md, 12px)',
             background: anyPicked ? 'color-mix(in srgb, ' + primary + ' 7%, transparent)' : 'transparent',
             color: anyPicked ? primary : 'var(--ui-text-tertiary, var(--muted-foreground))',
             padding: '4px 14px',
@@ -471,7 +808,7 @@ function FreeText(props) {
   const otherLabel = typeof props.otherLabel === 'string' && props.otherLabel ? props.otherLabel : ''
   const [value, setValue] = useState('')
   const [hover, setHover] = useState(false)
-  const primary = 'var(--dt-primary, var(--accent, var(--foreground)))'
+  const primary = 'var(--ui-accent, var(--dt-primary, var(--accent, var(--foreground))))'
   return jsx('input', {
     type: 'text',
     value: value,
@@ -503,7 +840,7 @@ function FreeText(props) {
       border: hover
         ? '1px solid color-mix(in srgb, ' + primary + ' 55%, transparent)'
         : '1px solid var(--ui-stroke-secondary, var(--border))',
-      borderRadius: '12px',
+      borderRadius: 'var(--radius-md, 12px)',
       background: 'transparent',
       color: 'var(--ui-text-secondary, var(--foreground))',
       padding: '5px 12px',

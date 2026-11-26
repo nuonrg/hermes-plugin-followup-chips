@@ -85,6 +85,22 @@ function hydrate() {
   }
 }
 
+/* Resolve the theme accent from the LIVE document: theme overrides and
+     inline applyTheme() styles beat any guessed var name. CSS var chain stays
+     as fallback for first paint. */
+  function resolveAccent() {
+    try {
+      const probe = document.createElement('span')
+      probe.style.color = 'var(--ui-accent, var(--dt-accent, var(--accent, silver)))'
+      probe.style.display = 'none'
+      document.body.appendChild(probe)
+      const c = getComputedStyle(probe).color
+      probe.remove()
+      if (c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') return c
+    } catch (e) {}
+    return null
+  }
+
 function group(key) {
   let g = groups.get(key)
   if (!g) {
@@ -331,7 +347,11 @@ function Chips(props) {
     })
   if (typeof console !== 'undefined' && !globalThis.__fuBuildLogged) {
     globalThis.__fuBuildLogged = true
-    try { console.log('[followup-chips] build 0e86a8b0+sidebar-accent') } catch (e) {}
+    try {
+      const cs = getComputedStyle(document.documentElement)
+      const toks = ['--ui-accent','--sidebar-accent','--ui-control-active-background','--theme-midground','--dt-primary','--theme-neutral-sidebar','--ui-sidebar-surface-background','--ui-base','--foreground','--dt-accent','--accent']
+      console.log('[followup-chips] build 26c-runtime tokens:', toks.map(function(k){return k+'='+cs.getPropertyValue(k).trim().slice(0,60)}).join(' | '))
+    } catch (e) {}
   }
   if (qs.length === 0) return null
 
@@ -431,6 +451,12 @@ function Chips(props) {
     children.push(jsx(CarryBlock, { key: 'carry', prev: carried, onSendText: sendText, sessionId: sessionId }))
   }
 
+  /* Runtime-resolved accent: beats any guessed token (theme overrides,
+     inline applyTheme styles, scope quirks). CSS var chain stays as fallback. */
+  const resolved = resolveAccent()
+  const arcVars = resolved
+    ? { '--arc-c1': resolved, '--arc-c0': 'transparent', '--arc-c2': 'transparent' }
+    : {}
   return jsx('div', {
     style: {
       display: 'flex',
@@ -438,6 +464,7 @@ function Chips(props) {
       alignItems: 'flex-start',
       gap: '6px',
       margin: '6px 0 2px 0',
+      ...arcVars,
     },
     children: children,
   })

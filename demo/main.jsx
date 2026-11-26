@@ -19,11 +19,11 @@ plugin.register({
 const renderDirective = contributions[0].data.render
 
 const variants = [
+  ['Combined: title + badge + subtitle + free field', { title: 'Release 1.3.0', q1: 'Force-push release branch', label: '1:duur:herschrijft history', d1: 'kan refs van anderen wijzigen', q2: 'Gewone push', q3: 'Eerst de diff zien', other: 'true', otherlabel: 'Something else…' }],
   ['Default chips (one click sends)', { q1: 'Ship this?', q2: 'Add tests first?', q3: 'Write a demo?' }],
-  ['title label', { title: 'Next steps', q1: 'Deploy to staging', q2: 'Open a PR' }],
-  ['free-text row (other)', { q1: 'Keep the fork?', other: 'true', otherlabel: 'Something else…' }],
   ['kind="multi" — select several', { kind: 'multi', q1: 'Refactor the parser', q2: 'Bump the pin', q3: 'Leave it' }],
   ['kind="answer" — reply per item', { kind: 'answer', title: 'Concretely', q1: 'Deploy at 16:00?', q2: 'Tag v1.3.0?' }],
+  ['carry="1" — vorige onbeantwoorde chips', { q1: 'Nog een laatste check?', carry: '1' }],
 ]
 
 function App() {

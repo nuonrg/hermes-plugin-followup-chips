@@ -4,7 +4,24 @@
     <meta charset="utf-8" />
     <title>followup-chips — playground</title>
     <style>
-      body { font-family: system-ui, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; }
+      :root {
+        /* real app tokens (styles.css): dark theme + zilver accent zoals linker kolom */
+        --theme-midground: #9d9d9d;
+        --ui-accent: var(--theme-midground);
+        --sidebar-accent: color-mix(in srgb, var(--ui-accent) 8%, transparent);
+        --dt-primary: #9d9d9d;
+        --ui-warm: #cf806d;
+        --dt-destructive: #cf2d56;
+        --dt-warning: #d19a66;
+        --dt-accent: color-mix(in srgb, #9d9d9d 10%, transparent);
+        --foreground: #e8e8e8;
+        --background: #17171a;
+        --card: #1e1e21;
+        --muted-foreground: #9a9aa5;
+        --radius-md: 10px; --radius-sm: 6px;
+        color-scheme: dark;
+      }
+      body { background: #17171a; color: #e8e8e8; font-family: system-ui, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; }
       h1 { font-size: 1.2rem; } h2 { font-size: 1rem; margin-top: 28px; }
       .sent { font-size: 0.85rem; color: #06c; white-space: pre-wrap; }
     </style>

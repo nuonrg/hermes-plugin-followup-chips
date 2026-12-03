@@ -22,9 +22,9 @@ function ensureArcStyle() {
     '.fu-chip .fu-arc{pointer-events:none;position:absolute;overflow:hidden;',
     'border-radius:calc(var(--radius-md, 12px) + 0.125rem);inset:-0.125rem;padding:0.078125rem;',
     'opacity:0;transition:opacity 160ms ease;',
-    '--arc-c0:color-mix(in srgb,var(--sidebar-accent,var(--ui-accent,var(--dt-primary,var(--accent,#f59e0b))) 0%,transparent);',
-    '--arc-c1:var(--sidebar-accent,var(--ui-accent,var(--dt-primary,var(--accent,#f59e0b)));',
-    '--arc-c2:color-mix(in srgb,var(--sidebar-accent,var(--ui-accent,var(--dt-primary,var(--accent,#f59e0b))) 45%,transparent);',
+    /* arc-c0/c1/c2 come from the block root via inheritance (runtime-resolved
+       accent); declaring them here on .fu-arc would beat the inherited value. */
+    '--arc-c0:var(--arc-c0,transparent);',
     'mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);',
     '-webkit-mask-composite:xor;mask-composite:exclude;}',
     '.fu-chip:hover .fu-arc,.fu-chip.fu-running .fu-arc{opacity:1}',
@@ -88,17 +88,37 @@ function hydrate() {
 /* Resolve the theme accent from the LIVE document: theme overrides and
      inline applyTheme() styles beat any guessed var name. CSS var chain stays
      as fallback for first paint. */
-  function resolveAccent() {
+  function probeVarChain(chain) {
     try {
       const probe = document.createElement('span')
-      probe.style.color = 'var(--ui-accent, var(--dt-accent, var(--accent, silver)))'
+      probe.style.color = chain
       probe.style.display = 'none'
-      document.body.appendChild(probe)
+      document.documentElement.appendChild(probe)
       const c = getComputedStyle(probe).color
       probe.remove()
       if (c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') return c
     } catch (e) {}
     return null
+  }
+  function resolveAccent() {
+    /* Redesigned shell (:root[data-shell='portal']): rows take NO accent tint
+       (bridge clears the accent mixes), so active-row tokens resolve neutral.
+       The redesign's accent IS the brand: --portal-surface-brand (the
+       data-portal-accent pick), root-scoped -> a probe resolves it. Portal
+       tokens exist only under the portal shell, so a portal-first chain is
+       safe in the classic shell too. */
+    const portal = probeVarChain(
+      'var(--portal-surface-brand, var(--portal-text-brand, rgba(0, 0, 0, 0)))'
+    )
+    if (portal) return portal
+    /* Classic shell: --sidebar-accent and --ui-control-active-background are
+       :root-scoped (styles.css) and themes write their overrides inline on
+       the root, so a documentElement probe reads exactly what the sidebar's
+       selected row paints — getComputedStyle resolves the color-mix to an
+       rgb. No app-DOM querying needed (and the validator refuses it). */
+    return probeVarChain(
+      'var(--sidebar-accent, var(--ui-control-active-background, var(--ui-accent, var(--dt-accent, var(--accent, silver)))))'
+    )
   }
 
 function group(key) {
@@ -266,15 +286,17 @@ function Chip(props) {
                         letterSpacing: '0.04em',
                         padding: '1px 6px',
                         borderRadius: '999px',
-                        border: '1px solid color-mix(in srgb, var(--dt-destructive, #e5c07b) 45%, transparent)',
-                        color: 'var(--dt-destructive, #e5c07b)',
+                        /* `color` MUST live inside style: as a top-level prop React
+                           renders it as a stray HTML attribute and it does nothing,
+                           so every badge fell back to the destructive colour. */
+                        border: '1px solid color-mix(in srgb, currentColor 45%, transparent)',
+                        color: label
+                          ? label.color
+                          : 'var(--dt-destructive, #e5c07b)',
                       },
                       children: label
                         ? label.text
                         : 'RISKY',
-                      color: label
-                        ? label.color
-                        : undefined,
                     },
                   )
                 : null,
@@ -348,9 +370,11 @@ function Chips(props) {
   if (typeof console !== 'undefined' && !globalThis.__fuBuildLogged) {
     globalThis.__fuBuildLogged = true
     try {
-      const cs = getComputedStyle(document.documentElement)
-      const toks = ['--ui-accent','--sidebar-accent','--ui-control-active-background','--theme-midground','--dt-primary','--theme-neutral-sidebar','--ui-sidebar-surface-background','--ui-base','--foreground','--dt-accent','--accent']
-      console.log('[followup-chips] build 26c-runtime tokens:', toks.map(function(k){return k+'='+cs.getPropertyValue(k).trim().slice(0,60)}).join(' | '))
+      const rootEl = document.documentElement
+      const cs = getComputedStyle(rootEl)
+      const shell = 'shell=' + (rootEl.dataset.shell || 'classic') + ' accent=' + (rootEl.dataset.portalAccent || 'default')
+      const toks = ['--portal-surface-brand','--portal-text-brand','--ui-accent','--sidebar-accent','--ui-control-active-background','--theme-midground','--dt-primary','--ui-base','--foreground','--dt-accent','--accent']
+      console.log('[followup-chips] build 03d-portal', shell, 'tokens:', toks.map(function(k){return k+'='+cs.getPropertyValue(k).trim().slice(0,60)}).join(' | '))
     } catch (e) {}
   }
   if (qs.length === 0) return null
@@ -455,7 +479,11 @@ function Chips(props) {
      inline applyTheme styles, scope quirks). CSS var chain stays as fallback. */
   const resolved = resolveAccent()
   const arcVars = resolved
-    ? { '--arc-c1': resolved, '--arc-c0': 'transparent', '--arc-c2': 'transparent' }
+    ? {
+        '--arc-c1': resolved,
+        '--arc-c0': 'color-mix(in srgb, ' + resolved + ' 0%, transparent)',
+        '--arc-c2': 'color-mix(in srgb, ' + resolved + ' 45%, transparent)',
+      }
     : {}
   return jsx('div', {
     style: {

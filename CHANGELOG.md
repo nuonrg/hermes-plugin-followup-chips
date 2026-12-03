@@ -3,6 +3,11 @@
 All notable changes to followup-chips are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/); dates in Europe/Amsterdam.
 
+## [Unreleased]
+
+### Fixed
+- Badge colour followed the kind at last: `color` was passed as a top-level JSX prop next to `style`, so React emitted a stray HTML attribute and every badge rendered destructive-red. Colour now lives inside `style`, and the pill border derives from `currentColor` so border and text always match the kind.
+
 ## [1.3.0] - 2026-11-26
 
 ### Added

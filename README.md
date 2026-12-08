@@ -28,8 +28,7 @@ One directive per reply carries **all** attributes that fit, inside the same bra
 | multi-select | `kind="multi" q1..qN` | checkboxes + one send button; sends everything ticked as one message |
 | per-item answers | `kind="answer" q1..qN` | a reply field under each question (input sits below the label, Tab cycles inputs, Enter sends); composed as numbered `N. point: answer` lines |
 
-![kind="multi" checkboxes](screenshot-multi.png)
-![kind="answer" reply fields](screenshot-answer.png)
+![Every mode, rendered by the real plugin.js](showcase.png)
 
 ### Decoration & extras (stack freely on chips)
 
@@ -54,7 +53,7 @@ One directive per reply carries **all** attributes that fit, inside the same bra
 ## Interaction model
 
 - **Hover** — Hermes' signature `arc-border` travelling-light ring (two-layer masked ring), themed to the live accent: the redesigned shell's brand colour (`--portal-surface-brand`) or the classic sidebar accent, with `--ui-accent`/`--dt-primary` fallbacks. Subtle tint on border/background, 160 ms fades. Never a plain box-shadow.
-- **Chosen, while the agent answers** — the arc keeps running on the chosen chip; the chip shows `✓` and unchosen chips dim. ![chosen, running](screenshot-running.png)
+- **Chosen, while the agent answers** — the arc keeps running on the chosen chip; the chip shows `✓` and unchosen chips dim (see `showcase.png`).
 - **Answer complete** — the arc rests (driven by real `message.complete` / `message.start` gateway events, no timers).
 - **One active arc** — only the most recent choice ever runs; older blocks keep their ✓ but rest.
 - **Persistent** — choices survive window reloads via `ctx.storage` (keyed `hermes.plugin.followup-chips.choices`).
@@ -99,7 +98,7 @@ A skill can emit text; it cannot render interactive UI in the transcript, wire c
 - `plugin.js` / `desktop/plugin.js` — the entire renderer (single file, default export `{ id, register }`; the two copies are md5-identical, enforced by CI)
 - `__init__.py` + `skills/followup-chips/` — the agent half: emit rules for every model on the server
 - `demo-1.4.0.mp4` — 53 s walkthrough, 1920x1080, English voice-over, every mode
-- `thumbnail.png` — store tile; `showcase.png` — every variant in one page (demo/?portal=simulates shell accents); `screenshot-en.png` — store hero, `screenshot-answer.png`, `screenshot-running.png` — captured in the live redesigned shell
+- `thumbnail.png` — store tile; `showcase.png` — every variant in one page (demo/?portal=simulates shell accents); `screenshot-en.png` — store hero, captured in the live redesigned shell
 
 ## For contributors: preview without Hermes, tests, CI
 

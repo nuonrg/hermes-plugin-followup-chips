@@ -4,7 +4,7 @@
 
 Label badges and a chosen chip, live in a Dutch conversation (runtime strings follow the conversation language):
 
-Clickable follow-up suggestion chips for Hermes desktop replies. One click sends that question as the next user turn — no typing. Demos: `demo.mp4` (54 s, contest entry) and `demo-new.mp4` (theme-variant proof: the glow follows the shell's accent — blue / silver / green).
+Clickable follow-up suggestion chips for Hermes desktop replies. One click sends that question as the next user turn — no typing. See `demo-1.4.0.mp4` (53 s, 1920x1080, English voice-over: every mode end to end).
 
 ## What it does
 
@@ -98,7 +98,7 @@ A skill can emit text; it cannot render interactive UI in the transcript, wire c
 
 - `plugin.js` / `desktop/plugin.js` — the entire renderer (single file, default export `{ id, register }`; the two copies are md5-identical, enforced by CI)
 - `__init__.py` + `skills/followup-chips/` — the agent half: emit rules for every model on the server
-- `demo.mp4` — 54 s demo, 1920×1080, English VO (contest entry); `demo-new.mp4` — theme-variant proof
+- `demo-1.4.0.mp4` — 53 s walkthrough, 1920x1080, English voice-over, every mode
 - `thumbnail.png` — store tile; `showcase.png` — every variant in one page (demo/?portal=simulates shell accents); `screenshot-en.png` — store hero, `screenshot-answer.png`, `screenshot-running.png` — captured in the live redesigned shell
 
 ## For contributors: preview without Hermes, tests, CI

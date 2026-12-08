@@ -30,4 +30,4 @@ Install, flip the toggle, and your next reply already has them.
 - `showcase.png` — every variant, rendered by the real plugin.js
 - `screenshot-en.png` — chosen state + free-text row, live redesigned shell
 - `screenshot-multi.png`, `screenshot-answer.png`, `screenshot-running.png` — mode close-ups
-- `demo.mp4` — contest film (54 s); demo-1.4.0.mp4 — 53 s, every mode with English voice-over (current listing video)
+- `demo-1.4.0.mp4` — 53 s, every mode with English voice-over (listing video)

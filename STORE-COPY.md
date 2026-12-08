@@ -53,3 +53,12 @@ Media: 1 = demo-1.4.0.mp4, 2/3 = thumbnail.png or showcase.png
 1/ I'm lazy. I stopped typing follow-ups to my agent months ago. Now it ends every reply with clickable next steps and I just... click. followup-chips, Hermes plugin store, 53 seconds to understand:
 2/ Multi-select, per-item answer forms, badges for the risky stuff, and it remembers what you left open. Any model. hermes plugins install followup-chips
 Media: 1 = demo-1.4.0.mp4, 2 = screenshot-en.png
+
+### Single tweet (condensed option A; video attached)
+Preferred:
+> I got tired of typing "yes do that" to my own agent. So I made followup-chips: clickable next steps under every Hermes reply. One click, question sent, any model. hermes plugins install followup-chips (53s demo below)
+
+Alternates:
+> My agent kept asking, I kept retyping. followup-chips ends every Hermes reply with clickable next steps: chips, checkboxes, answer forms, even a "you left this open earlier". Any model. hermes plugins install followup-chips
+
+> I stopped typing follow-ups to my agent in November. Now every Hermes reply just ends with clickable next steps, any model, installable today: hermes plugins install followup-chips. 53 seconds to see it:

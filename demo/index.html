@@ -6,29 +6,50 @@
     <style>
       :root {
         /* real app tokens (styles.css): dark theme + zilver accent zoals linker kolom */
-        --theme-midground: #9d9d9d;
+        --theme-midground: #4a7dff;
         --ui-accent: var(--theme-midground);
         --sidebar-accent: color-mix(in srgb, var(--ui-accent) 8%, transparent);
-        --dt-primary: #9d9d9d;
+        --dt-primary: #4a7dff;
         /* theme-scoped variants: zelfde blok, ander accent */
-        .theme-blue { --theme-midground:#0053fd; --dt-primary:#0053fd; --ui-accent:#0053fd; }
-        .theme-silver { --theme-midground:#9d9d9d; --dt-primary:#9d9d9d; --ui-accent:#9d9d9d; }
-        .theme-green { --theme-midground:#3fb950; --dt-primary:#3fb950; --ui-accent:#3fb950; }
+        .theme-blue { --theme-midground:#0053fd; --dt-primary:#0053fd; --ui-accent:#0053fd; --dt-accent:#b180ff; --accent:#b180ff; }
+        .theme-silver { --theme-midground:#9d9d9d; --dt-primary:#9d9d9d; --ui-accent:#9d9d9d; --dt-accent:#e3b341; --accent:#e3b341; }
+        .theme-green { --theme-midground:#3fb950; --dt-primary:#3fb950; --ui-accent:#3fb950; --dt-accent:#f778ba; --accent:#f778ba; }
         --ui-warm: #cf806d;
         --dt-destructive: #cf2d56;
         --dt-warning: #d19a66;
         --dt-accent: color-mix(in srgb, #9d9d9d 10%, transparent);
         --foreground: #e8e8e8;
-        --background: #17171a;
-        --card: #1e1e21;
+        --background: #101126;
+        --card: #171a33;
         --muted-foreground: #9a9aa5;
         --radius-md: 10px; --radius-sm: 6px;
         color-scheme: dark;
       }
-      body { background: #17171a; color: #e8e8e8; font-family: system-ui, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; }
-      h1 { font-size: 1.2rem; } h2 { font-size: 1rem; margin-top: 28px; }
-      .sent { font-size: 0.85rem; color: #06c; white-space: pre-wrap; }
+      body { background: linear-gradient(180deg, #161a30 0%, #101126 45%); background-attachment: fixed; color: #e8e8e8; font-family: 'Segoe UI', system-ui, sans-serif; max-width: 1150px; margin: 24px auto; padding: 0 32px; }
+      h1 { font-size: 1.2rem; } h2 { font-size: 0.95rem; font-weight: 600; color: #8a8ab0; margin-top: 34px; }
+      .sent { font-size: 0.95rem; color: #7aa2ff; white-space: pre-wrap; }
     </style>
+    <script>
+      /* ?portal=<blue|green|violet>: simuleer de redesign-shell zoals de app
+         die zet: data-shell/data-portal-accent op <html>, portal-tokens op de
+         root-waarden uit raw.css/color.css. De plugin leest deze live. */
+      const p = new URLSearchParams(location.search).get('portal')
+      if (p !== null) {
+        document.documentElement.dataset.shell = 'portal'
+        document.documentElement.dataset.portalAccent = p || ''
+        const st = document.createElement('style')
+        st.textContent =
+          'html[data-shell="portal"]{ --portal-raw-accent:#0000f2; }' +
+          'html[data-shell="portal"][data-portal-accent="green"]{ --portal-raw-accent:#00f279; }' +
+          'html[data-shell="portal"][data-portal-accent="violet"]{ --portal-raw-accent:#6d3df2; }' +
+          'html[data-shell="portal"]{ --portal-surface-brand: var(--portal-raw-accent);' +
+          ' --portal-text-brand: var(--portal-raw-accent);' +
+          ' --radius-md: 0.375rem; --radius-sm: 0.3rem;' + /* bridge: --radius-scalar 0.6 */
+          ' --foreground:#f2f2f2; --muted-foreground:#9a9ab0; --border:rgba(255,255,255,.14);' +
+          ' background:#0b0b24; color:#f2f2f2; }'
+        document.head.appendChild(st)
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

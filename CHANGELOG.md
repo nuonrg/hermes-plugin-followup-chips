@@ -3,10 +3,22 @@
 All notable changes to followup-chips are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/); dates in Europe/Amsterdam.
 
-## [Unreleased]
+## [1.4.0] - 2026-12-08
+
+### Highlights
+- **One store package, two halves**: `hermes plugins install followup-chips` installs the agent half (emission rules, so any model ships the directives) and the desktop half (the chip renderer) in one go - a full plugin, not a skill. After one opt-in toggle (the app's security posture for installed packages) chips render under every reply.
 
 ### Fixed
 - Badge colour followed the kind at last: `color` was passed as a top-level JSX prop next to `style`, so React emitted a stray HTML attribute and every badge rendered destructive-red. Colour now lives inside `style`, and the pill border derives from `currentColor` so border and text always match the kind.
+
+### Added
+- Full-feature English showcase (`demo/`): one page renders every mode through the real plugin - complete kit (title, badges, subtitles, free-text row), plain chips, `multi`, `answer`, `carry` - with a live composer log, styled in the redesigned shell navy theme.
+- Store assets: `thumbnail.png`, `showcase.png`, `screenshot-en.png` (chosen state + free-text row in the live redesigned shell), narrated walkthrough `demo-1.4.0.mp4` (every mode, English voice-over), and `STORE-COPY.md` with the listing copy.
+- Agent-side package `__init__.py` (emission rules) is now versioned; `__pycache__/` is ignored.
+
+### Changed
+- The playground storage stub is a working store, so `carry="1"` re-offers the previous block inside the demo just like in the app.
+- Docs, comments and release notes are English throughout; runtime strings stay language-of-conversation.
 
 ## [1.3.0] - 2026-11-26
 

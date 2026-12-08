@@ -246,8 +246,11 @@ it('multi answer marks block answered: no carry afterwards', () => {
 describe('host contract', () => {
 it('accent tokens are theme-driven: arc glow leads with --ui-accent', () => {
     const src = fs.readFileSync(path.join(import.meta.dirname, '..', 'plugin.js'), 'utf8')
-    const arcLine = src.split('\n').find((l) => l.includes('--arc-c1:'))
-    expect(arcLine).toContain('var(--ui-accent')
+    /* stylesheet must NOT pin --arc-c1: it would beat the runtime-resolved
+       inline value inherited from the block root */
+    const arcDef = src.split('\n').find((l) => l.includes("'--arc-c1': resolved"))
+    expect(arcDef).toBeTruthy()
+    expect(src).toContain("color-mix(in srgb, ' + resolved")
     /* geen enkele component pinning meer op dt-primary-first chain */
     expect(src.includes("'var(--dt-primary, var(--accent")).toBe(false)
   })

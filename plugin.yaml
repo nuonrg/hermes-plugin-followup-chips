@@ -1,18 +1,18 @@
 name: followup-chips
 label: Follow-up Chips
-version: 1.3.0
+version: 1.4.0
 author: nuonrg
 homepage: https://github.com/nuonrg/hermes-plugin-followup-chips
 description: >
-  Clickable follow-up question chips under Hermes Desktop chat replies. The
-  agent ends a reply with a ::followups directive; each question renders as a
-  chip and one click sends it as the next user turn. Optional per-chip label
-  badges (duur/aanbevolen/nieuw/... , theme-colored), dim explanatory
-  subtitles, an optional title, and a free-text field alongside the chips.
-  kind="multi" adds checkbox selection and kind="answer" a per-item reply
-  field, both composed as numbered lines. carry="1" re-offers the previous
-  block's unanswered chips, dismissable; any answered block (chip, free-text
-  or multi) retires from carry. Arc hover/running glow follows the active
-  theme accent token. Per-block choice state persists across reloads.
-  Desktop-only (desktop/plugin.js); no agent tools, hooks or env vars.
+  Unified agent+desktop package. Agent half: a system-prompt section plus the
+  bundled skill followup-chips:followups make any model on this server (public,
+  open or local) end replies with concrete next steps as a ::followups
+  directive. Desktop half (desktop/plugin.js): each question renders as a chip
+  under the reply and one click sends it as the next user turn; per-chip label
+  badges (duur/aanbevolen/nieuw/...), dim subtitles, optional title, free-text
+  row, kind="multi" checkbox selection, kind="answer" per-item reply fields,
+  carry="1" re-offering of unanswered chips. Arc hover/running glow follows the
+  live theme accent (classic sidebar accent or the redesigned shell's brand
+  color). Per-block choice state persists across reloads. No hooks, tools,
+  network or env vars.
 tags: [desktop, ux, chat]

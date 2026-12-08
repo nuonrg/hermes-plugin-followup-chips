@@ -29,6 +29,5 @@ Install, flip the toggle, and your next reply already has them.
 - `thumbnail.png` — store tile (1280×720)
 - `showcase.png` — every variant, rendered by the real plugin.js
 - `screenshot-en.png` — chosen state + free-text row, live redesigned shell
-- `screenshot.png` — label badges in a live Dutch conversation
 - `screenshot-multi.png`, `screenshot-answer.png`, `screenshot-running.png` — mode close-ups
 - `demo.mp4` — contest film (54 s); demo-1.4.0.mp4 — 53 s, every mode with English voice-over (current listing video)

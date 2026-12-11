@@ -367,16 +367,6 @@ function Chips(props) {
     .filter(function (q) {
       return typeof q === 'string' && q.length > 0
     })
-  if (typeof console !== 'undefined' && !globalThis.__fuBuildLogged) {
-    globalThis.__fuBuildLogged = true
-    try {
-      const rootEl = document.documentElement
-      const cs = getComputedStyle(rootEl)
-      const shell = 'shell=' + (rootEl.dataset.shell || 'classic') + ' accent=' + (rootEl.dataset.portalAccent || 'default')
-      const toks = ['--portal-surface-brand','--portal-text-brand','--ui-accent','--sidebar-accent','--ui-control-active-background','--theme-midground','--dt-primary','--ui-base','--foreground','--dt-accent','--accent']
-      console.log('[followup-chips] build 03d-portal', shell, 'tokens:', toks.map(function(k){return k+'='+cs.getPropertyValue(k).trim().slice(0,60)}).join(' | '))
-    } catch (e) {}
-  }
   if (qs.length === 0) return null
 
   /* kind="multi": checkboxes + one send button. kind="answer": per-item reply

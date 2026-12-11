@@ -1,7 +1,7 @@
 ---
 name: followup-chips
 description: Authoring rules for ::followups next-step chips (syntax, badges, kinds, when to emit or skip).
-version: 1.4.0
+version: 1.4.1
 ---
 
 # followup-chips (emit rules)
@@ -11,7 +11,7 @@ End replies where a concrete next step exists with a `::followups` directive on 
 ## Rules
 
 - Syntax, alone on the last line: `::followups{q1="..." q2="..." q3="..."}` — 2–3 questions; the renderer accepts q1..qN with no hard limit, but keep it ≤5.
-- ALL attributes — including `title`, `other`, `otherLabel` — inside the same brace pair. Anything after the closing `}` becomes prose (visible as literal text). Full form: `::followups{title="..." q1="..." q2="..." other="true" otherLabel="..."}`.
+- ALL attributes — including `title`, `label`, `other`, `otherLabel` — inside the same brace pair: exactly one `{` and one `}`, and never close the braces before the last attribute is written. Anything after the closing `}` renders as stray text (e.g. a `label="..."}` fragment left under otherwise-working chips). Full form: `::followups{title="..." q1="..." q2="..." other="true" otherLabel="..."}`.
 - One `::followups` directive per reply. Two stacked blocks is an emit bug, not a feature.
 - Every `qN` needs its `=` and a quoted value; the parser matches `^q\d+$`, so a typo (e.g. a missing `=`) drops that chip silently.
 - **No prose echo.** The chips ARE the next-steps list: never also write a numbered/bulleted prose list of the same options in the same reply — one representation, prose OR chips (otherwise every option shows twice). If `title` is set, do not also write a prose heading. A short lead-in ("Three options:") is fine; a full enumerated list is not.

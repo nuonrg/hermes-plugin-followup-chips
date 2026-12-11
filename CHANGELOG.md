@@ -3,6 +3,11 @@
 All notable changes to followup-chips are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/); dates in Europe/Amsterdam.
 
+## [1.4.1] - 2026-12-11
+
+### Fixed
+- Emit contract hardened against a stray brace: the shipped rules (`__init__.py` system-prompt section + bundled skill) now state explicitly that a directive has exactly one `{` and one `}`, and that braces must never close before every attribute is written. A premature `}` after the last `qN` previously left trailing attributes (e.g. `label="3:aanbevolen"}`) rendered as stray text under otherwise-working chips. Renderer behaviour is unchanged — the parser stays strict-by-design; only the emit guidance we ship with the package was tightened.
+
 ## [1.4.0] - 2026-12-08
 
 ### Highlights

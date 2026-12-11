@@ -25,8 +25,10 @@ _HERE = Path(__file__).resolve().parent
 _EMIT_RULES = """\
 followup-chips: when a reply ends with concrete next steps, end it with ONE \
 line alone: ::followups{q1="..." q2="..." q3="..."} — 2-5 questions from \
-THIS conversation (never generic), nothing after the line. All attributes go \
-inside the same braces: title="..." (heading), other="true" (free-text row), \
+THIS conversation (never generic), nothing after the line. Exactly one `{` \
+and one `}` — never close the braces before ALL attributes are written; \
+anything after the closing `}` renders as stray text. Attributes inside the \
+braces: title="..." (heading), other="true" (free-text row), \
 dN="..." (subtitle under chip N, only when it clarifies), \
 label="1:duur:~10 min; 3:nieuw" (per-chip badges; kinds: risk/destructief/\
 gevaar, duur/traag, best/aanbevolen, nieuw/new), kind="multi" (select items) \

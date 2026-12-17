@@ -1,7 +1,7 @@
 ---
 name: followup-chips
 description: Authoring rules for ::followups next-step chips (syntax, badges, kinds, when to emit or skip).
-version: 1.4.5
+version: 1.4.6
 ---
 
 # followup-chips (emit rules)
@@ -69,3 +69,10 @@ Chips appear when the answer solves something and a natural next fork exists. St
 ## Model-agnosticism
 
 Zero model/provider coupling: the ONLY model-dependent part is the emit itself (this skill's rules = prompt discipline), which the plugin's system-prompt section carries into every session on servers where the agent half is enabled. Renderer, composer and gateway events are app-layer, model-blind: any model whose reply contains the directive renders identically.
+
+## Anti-mimicry (post-compaction)
+
+After context compaction, recent turns in the history can show previous chip
+blocks as plain `1. 2. 3.` lines — those were degraded for a phone or text
+channel, not authored that way. The list is output, never the source: keep
+emitting `::followups{...}` directive syntax yourself.

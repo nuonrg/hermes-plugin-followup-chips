@@ -3,6 +3,14 @@
 All notable changes to followup-chips are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/); dates in Europe/Amsterdam.
 
+## [1.4.6] - 2026-12-17
+
+### Added
+- **Anti-mimicry emit rule**: after history compaction, earlier chip blocks can read in the transcript as plain `1. 2. 3.` lines (degraded for phone/text turns). Models were observed imitating that output instead of the source syntax, silently ending replies without a directive. The emit rules and the skill now state explicitly: the list is output, keep emitting `::followups{...}`.
+
+### Changed
+- The outbound guard now trusts the submitting client over the pipeline's platform label: a turn submitted by a `kind: desktop`/`webapp` client keeps chips whatever label the platform pipeline carries (observed drifting in the 2026-12-17 core update). Degradations log the platform and client that caused them.
+
 ## [1.4.5] - 2026-12-16
 
 ### Added

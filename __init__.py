@@ -49,7 +49,9 @@ label="1:duur:~10 min; 3:nieuw" (per-chip badges; kinds: risk/destructief/\
 gevaar, duur/traag, best/aanbevolen, nieuw/new), kind="multi" (select items) \
 or kind="answer" (per-item reply field), carry="1" (re-offer the previous \
 block's unanswered chips). When chips show the options, do NOT also write \
-them as a prose list — one representation per reply. Skip the directive for \
+them as a prose list — one representation per reply. After history \
+compaction earlier chip blocks may read as plain `1. 2. 3.` lines — never \
+mimic that; emit this directive syntax itself. Skip the directive for \
 one-line answers, pure Q&A, and mid-task progress notes. The Hermes desktop \
 app renders each chip as a click that sends that question as the next turn."""
 
@@ -71,15 +73,17 @@ def register(ctx) -> None:
     # kind seen on a chips-rendering session once (rare values, low volume).
     _seen_clients: set = set()
 
-    def _is_mobile_turn(platform: str) -> bool:
+    def _turn_client() -> dict | None:
+        try:
+            return ctx.turn_client() if hasattr(ctx, "turn_client") else None
+        except Exception:  # noqa: BLE001 - detection is best-effort
+            return None
+
+    def _is_mobile_turn(client, platform: str) -> bool:
         """turn_client() is the label the submitting connection announced —
         a per-TURN fact, so the same session served by the desktop renderer
         can answer a phone tap with the text form. kind 'mobile' is the
         declared signal; name hints catch apps that send no kind."""
-        try:
-            client = ctx.turn_client() if hasattr(ctx, "turn_client") else None
-        except Exception:  # noqa: BLE001 - detection is best-effort
-            return False
         if not isinstance(client, dict):
             return False
         if platform in ("desktop", "local", ""):
@@ -96,8 +100,20 @@ def register(ctx) -> None:
         # Fail-safe: an unexpected payload shape or internal error must never
         # swallow the user's reply — log once, deliver the original text.
         try:
-            return transform_reply(response_text, platform=platform,
-                                   mobile=_is_mobile_turn(platform))
+            client = _turn_client()
+            kind = str(client.get("kind", "")).lower() if isinstance(client, dict) else ""
+            # A renderer-backed submitter (the desktop app itself, or a hosted
+            # webapp) gets the chip form whatever platform label the pipeline
+            # carries — the declared client outranks the label.
+            effective = "desktop" if kind in ("desktop", "webapp") else platform
+            out = transform_reply(response_text, platform=effective,
+                                  mobile=_is_mobile_turn(client, platform))
+            if out is not None:
+                # A list was rendered — record why, so a misclassification is
+                # one log line away (a wrong list on desktop is worse than a
+                # raw brace on the phone).
+                logger.info("followup-chips: degraded to list — platform=%r client=%r", platform, client)
+            return out
         except Exception:  # noqa: BLE001 - the reply outranks the guard
             logger.warning("followup-chips: outbound transform failed", exc_info=True)
             return None

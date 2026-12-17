@@ -74,6 +74,22 @@ class TestRepair(unittest.TestCase):
         out = transform_reply(text, platform="desktop")
         self.assertEqual(out, '::followups{q1="a?"}')
 
+    def test_braces_on_both_sides_of_stray_attributes(self):
+        for text in (
+            '::followups{q1="a?"} label="1:n"}}',
+            '::followups{q1="a?"}} label="1:n"',
+            '::followups{q1="a?"}} label="1:n"}}',
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(
+                    transform_reply(text, platform="desktop"),
+                    '::followups{q1="a?" label="1:n"}',
+                )
+        self.assertEqual(
+            transform_reply('::followups{q1="a?"} } }', platform="desktop"),
+            '::followups{q1="a?"}',
+        )
+
     def test_desktop_session_with_mobile_turn_renders_list(self):
         # A phone tap on a desktop-origin session: renderer present, but the
         # person reading cannot see chips -> text form wins (1.4.5).

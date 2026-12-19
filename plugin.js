@@ -972,7 +972,7 @@ function FreeText(props) {
   })
 }
 
-export { AnswerBlock }
+export { AnswerBlock, Chips }
 
 const plugin = {
   id: 'followup-chips',

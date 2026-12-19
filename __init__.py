@@ -75,7 +75,7 @@ def register(ctx) -> None:
         except Exception:  # noqa: BLE001 - detection is best-effort
             return None
 
-    def _is_mobile_turn(client, platform: str) -> bool:
+    def _is_mobile_turn(client) -> bool:
         """turn_client() is the label the submitting connection announced —
         a per-TURN fact, so the same session served by the desktop renderer
         can answer a phone tap with the text form. kind 'mobile' is the
@@ -98,7 +98,7 @@ def register(ctx) -> None:
             # carries — the declared client outranks the label.
             effective = "desktop" if kind in ("desktop", "webapp") else platform
             out = transform_reply(response_text, platform=effective,
-                                  mobile=_is_mobile_turn(client, platform))
+                                  mobile=_is_mobile_turn(client))
             return out
         except Exception:  # noqa: BLE001 - the reply outranks the guard
             logger.warning("followup-chips: outbound transform failed", exc_info=True)

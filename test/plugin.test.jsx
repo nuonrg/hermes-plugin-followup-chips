@@ -334,6 +334,35 @@ describe('steer button', () => {
     expect(calls).toEqual([{ text: '2. Beta', answered: true, forceSteer: false }])
   })
 
+  function blockSendText(source) {
+    const el = pluginModule.Chips({
+      attrs: { kind: 'multi', q1: 'Alpha', q2: 'Beta' },
+      sessionId: 'sess-1',
+      source,
+    })
+    return el.props.children.find((c) => c && c.props && typeof c.props.onSendText === 'function').props.onSendText
+  }
+
+  it('busy: truthy-but-not-true forceSteer (e.g. a click event) does an ordinary submit, no steer', async () => {
+    setBusy(true)
+    blockSendText('guard-force-steer')('2. Beta', true, { type: 'click', target: {} })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(requestLog()).toEqual([])
+    expect(lastSubmission().text).toBe('2. Beta')
+    resetBusy()
+  })
+
+  it('busy: forceSteer===true through the same seam calls session.steer', async () => {
+    setBusy(true)
+    blockSendText('guard-force-steer-true')('2. Beta', true, true)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(requestLog()).toEqual([
+      { method: 'session.steer', params: { session_id: 'sess-1', text: '2. Beta' } },
+    ])
+    expect(lastSubmission()).toBeNull()
+    resetBusy()
+  })
+
   it('busy: Send queues a normal submission and never calls session.steer', async () => {
     setBusy(true)
     const s = newSession()

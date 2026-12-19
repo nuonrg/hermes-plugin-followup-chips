@@ -399,7 +399,7 @@ function Chips(props) {
     }
     /* Steer is per click: on a busy chat it addresses the live turn and never
        degrades to a queued follow-up. With no turn running, a normal submit. */
-    if (!forceSteer || sid === null || !host || typeof host.request !== 'function') {
+    if (forceSteer !== true || sid === null || !host || typeof host.request !== 'function') {
       ordinary()
       return true
     }
@@ -874,7 +874,9 @@ function AnswerBlock(props) {
               {
                 key: 'send',
                 type: 'button',
-                onClick: sendAll,
+                onClick: function () {
+                  sendAll(false)
+                },
                 disabled: !anyPicked,
                 title: 'Send',
                 'aria-label': 'Send',
@@ -969,6 +971,8 @@ function FreeText(props) {
     },
   })
 }
+
+export { AnswerBlock }
 
 const plugin = {
   id: 'followup-chips',

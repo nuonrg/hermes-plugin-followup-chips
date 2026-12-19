@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { JSDOM } from 'jsdom'
-import { act } from 'react'
+import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { host, lastSubmission, resetSubmissionLog, makeCtx, setBusy, resetBusy, requestLog, resetRequestLog, setRequestResult } from './sdk-stub.js'
@@ -311,6 +311,41 @@ describe('steer button', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(requestLog()).toEqual([])
     expect(lastSubmission().text).toBe('2. Tag?')
+  })
+
+  it('Send passes forceSteer=false to onSendText (click event never leaks as forceSteer)', () => {
+    const s = newSession()
+    const calls = []
+    const root = mount(
+      createElement(pluginModule.AnswerBlock, {
+        kind: 'multi',
+        qs: ['Alpha', 'Beta'],
+        groupKey: 'send-force-steer',
+        onSendText: (text, answered, forceSteer) => calls.push({ text, answered, forceSteer }),
+        primary: '#fff',
+        attrs: {},
+      }),
+      s
+    )
+    act(() => {
+      root.querySelectorAll('input[type=checkbox]')[1].click()
+    })
+    click(s, root.querySelector('button[aria-label="Send"]'))
+    expect(calls).toEqual([{ text: '2. Beta', answered: true, forceSteer: false }])
+  })
+
+  it('busy: Send queues a normal submission and never calls session.steer', async () => {
+    setBusy(true)
+    const s = newSession()
+    const root = mount(renderBlock({ kind: 'multi', q1: 'Alpha', q2: 'Beta' }, 'src'), s)
+    act(() => {
+      root.querySelectorAll('input[type=checkbox]')[1].click()
+    })
+    click(s, buttonsWithLabels(root).send)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(requestLog()).toEqual([])
+    expect(lastSubmission().text).toBe('2. Beta')
+    resetBusy()
   })
 
   it('the Enter key in an answer field still sends normally', async () => {

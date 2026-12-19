@@ -69,10 +69,6 @@ def register(ctx) -> None:
         )
     ctx.register_system_prompt_section("followup-chips.emit", _EMIT_RULES)
 
-    # Visibility while the mobile path settles: log each distinct turn_client
-    # kind seen on a chips-rendering session once (rare values, low volume).
-    _seen_clients: set = set()
-
     def _turn_client() -> dict | None:
         try:
             return ctx.turn_client() if hasattr(ctx, "turn_client") else None
@@ -86,11 +82,6 @@ def register(ctx) -> None:
         declared signal; name hints catch apps that send no kind."""
         if not isinstance(client, dict):
             return False
-        if platform in ("desktop", "local", ""):
-            key = repr(sorted(client.items()))
-            if key not in _seen_clients:
-                _seen_clients.add(key)
-                logger.info("followup-chips: turn_client seen on a %s turn: %r", platform, client)
         if str(client.get("kind", "")).lower() == "mobile":
             return True
         name = str(client.get("name", "")).lower()
@@ -108,11 +99,6 @@ def register(ctx) -> None:
             effective = "desktop" if kind in ("desktop", "webapp") else platform
             out = transform_reply(response_text, platform=effective,
                                   mobile=_is_mobile_turn(client, platform))
-            if out is not None:
-                # A list was rendered — record why, so a misclassification is
-                # one log line away (a wrong list on desktop is worse than a
-                # raw brace on the phone).
-                logger.info("followup-chips: degraded to list — platform=%r client=%r", platform, client)
             return out
         except Exception:  # noqa: BLE001 - the reply outranks the guard
             logger.warning("followup-chips: outbound transform failed", exc_info=True)

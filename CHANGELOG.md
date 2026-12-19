@@ -3,6 +3,15 @@
 All notable changes to followup-chips are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/); dates in Europe/Amsterdam.
 
+## [1.4.7] - 2026-12-19
+
+### Fixed
+- **Brace guard, any order**: stray closing braces and `key="value"` pairs glued after a directive are now folded back into the body in whatever order the model produced them (`...q3="x"} label="1:n"}}`, `...}} label="1:n"`), not only attributes followed by a brace. (PR #18, @apoapostolov)
+- **Send never steers**: the Send button in `kind="multi"` and `kind="answer"` blocks was bound directly to `sendAll`, so the click event leaked through as a truthy `forceSteer` and Send could steer a busy conversation. Send now calls `sendAll(false)` and the steer path requires `forceSteer === true`; tests pin the busy-chat difference between Send and Steer.
+
+### Changed
+- Removed the routine per-turn client/degradation logging from the agent half; only warnings remain.
+
 ## [1.4.6] - 2026-12-17
 
 ### Added

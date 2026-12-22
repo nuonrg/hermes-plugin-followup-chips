@@ -3,6 +3,11 @@
 All notable changes to followup-chips are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/); dates in Europe/Amsterdam.
 
+## [1.4.8] - 2026-12-22
+
+### Fixed
+- **Brace-run guard no longer backtracks exponentially**: `_BRACE_RUN` in `outbound.py` was `(?:\s*}+)+`, which can split a run of `}` in many ways; a long run with no attribute after it doubled runtime per brace (24 braces ≈1.4 s, 30+ over a minute) on every reply containing a directive. Now `(?:\s*\})+` — linear, 5,000 braces folds in under a millisecond. Added a regression test with a 5,000-brace run. (review @teknium1 on catalog pin #173364)
+
 ## [1.4.7] - 2026-12-19
 
 ### Fixed

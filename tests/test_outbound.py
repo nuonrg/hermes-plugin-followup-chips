@@ -5,6 +5,7 @@ Run: python3 -m unittest discover tests
 
 from __future__ import annotations
 
+import time
 import unittest
 
 from outbound import transform_reply
@@ -89,6 +90,17 @@ class TestRepair(unittest.TestCase):
             transform_reply('::followups{q1="a?"} } }', platform="desktop"),
             '::followups{q1="a?"}',
         )
+
+    def test_long_brace_run_no_attribute_is_fast(self):
+        # A long run of closing braces with no attribute after it must fold
+        # to one brace in linear time (the old `(?:\s*}+)+` backtracked
+        # exponentially: 24 braces ~1.4s, 30+ over a minute).
+        text = '::followups{q1="a?"}' + "}" * 5000
+        start = time.perf_counter()
+        out = transform_reply(text, platform="desktop")
+        elapsed = time.perf_counter() - start
+        self.assertEqual(out, '::followups{q1="a?"}')
+        self.assertLess(elapsed, 0.5)
 
     def test_desktop_session_with_mobile_turn_renders_list(self):
         # A phone tap on a desktop-origin session: renderer present, but the

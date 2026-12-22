@@ -30,7 +30,7 @@ _DIRECTIVE_RE = re.compile(r"::followups\{([^{}]*)\}")
 # Stray closing braces and `key="value"` pairs glued after a directive, in any
 # order: the model can close early, add attributes, then close again
 # (`... q3="x"} label="1:n"}}`, `...}} label="1:n"`).
-_BRACE_RUN = r"(?:\s*}+)+"
+_BRACE_RUN = r"(?:\s*\})+"
 _ATTR_PAIR = r'\s+[a-zA-Z][A-Za-z0-9_-]*="[^"]*"'
 _TRAILING_ATTRS_RE = re.compile(
     rf"((?:{_BRACE_RUN})?(?:{_ATTR_PAIR})+(?:{_BRACE_RUN})?|{_BRACE_RUN})"
